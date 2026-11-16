@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -15,18 +16,30 @@ func Auth(tokens tokenVerifier) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		const prefix = "Bearer "
 		header := c.GetHeader("Authorization")
-		if !strings.HasPrefix(header, prefix) {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+
+		if len(header) < len(prefix) ||
+			!strings.EqualFold(header[:len(prefix)], prefix) {
+			unauthorized(c)
 			return
 		}
 
-		userID, err := tokens.Verify(strings.TrimPrefix(header, prefix))
+		raw := strings.TrimSpace(header[len(prefix):])
+		userID, err := tokens.Verify(raw)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			unauthorized(c)
 			return
 		}
+
+		c.Request.Header.Del("X-User-ID")
+		c.Request.Header.Set("X-User-ID", strconv.Itoa(userID))
 
 		c.Set("user_id", userID)
 		c.Next()
 	}
+}
+
+func unauthorized(c *gin.Context) {
+	c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+		"error": "unauthorized",
+	})
 }
