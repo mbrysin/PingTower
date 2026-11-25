@@ -601,3 +601,468 @@ a.tile__title:hover {
 #theme-toggle {
   margin-top: 24px;
 }
+
+.auth-page {
+  display: grid;
+  min-height: calc(100vh - var(--header-height) - 120px);
+  place-items: center;
+  padding: 32px 16px;
+}
+
+.auth-card {
+  width: min(100%, 420px);
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.auth-card__title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+
+.auth-card__description {
+  margin: 10px 0 24px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.auth-switch {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.auth-switch__button {
+  padding: 0 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auth-switch__button[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.auth-switch__button:focus-visible,
+.auth-form input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form[hidden] {
+  display: none;
+}
+
+.auth-form__field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.auth-form__field span {
+  color: var(--color-text);
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.auth-form input::placeholder {
+  color: var(--color-muted);
+}
+
+.auth-form .button {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 4px;
+}
+
+.auth-form__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.auth-form__note a {
+  color: var(--link-color);
+}
+
+@media (max-width: 600px) {
+  body {
+    min-width: 0;
+  }
+
+  .site-header {
+    min-width: 0;
+  }
+
+  .auth-card {
+    padding: 24px;
+  }
+}
+
+.auth-card {
+  width: min(100%, 520px);
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.auth-switch {
+  display: flex;
+  gap: 20px;
+  width: 80%;
+  margin: 0 auto 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.auth-switch__button {
+  padding: 0 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auth-switch__button[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.auth-form {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.auth-form[hidden] {
+  display: none;
+}
+
+.auth-fields {
+  width: 80%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-bg);
+}
+
+.auth-field {
+  position: relative;
+  display: block;
+  min-height: 58px;
+}
+
+.auth-field + .auth-field {
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-field span {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 18px;
+  color: var(--color-muted);
+  font-size: 15px;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transform-origin: left top;
+  transition: top 140ms ease, font-size 140ms ease, transform 140ms ease;
+}
+
+.auth-field input {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  padding: 23px 18px 8px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.auth-field input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.auth-field input:focus-visible + span,
+.auth-field input:not(:placeholder-shown) + span {
+  top: 10px;
+  font-size: 11px;
+  transform: none;
+}
+
+.auth-form > .button {
+  width: 80%;
+  min-height: 42px;
+}
+
+.auth-form__note {
+  width: 80%;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.auth-form__note a {
+  color: var(--link-color);
+}
+
+.auth-switch__button:focus-visible,
+.auth-form__note a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  body,
+  .site-header {
+    min-width: 0;
+  }
+
+  .auth-card {
+    padding: 24px 16px;
+  }
+
+  .auth-switch,
+  .auth-fields,
+  .auth-form > .button,
+  .auth-form__note {
+    width: 100%;
+  }
+}
+
+.auth-field {
+  position: relative;
+  display: block;
+  min-height: 58px;
+}
+
+.auth-field + .auth-field {
+  border-top: 0;
+}
+
+.auth-field + .auth-field::before {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  background: var(--color-border);
+  content: "";
+}
+
+.auth-field span {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 18px;
+  color: var(--color-muted);
+  font-size: 15px;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 140ms ease;
+}
+
+.auth-field input {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 48px 10px 18px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  caret-color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+}
+
+.auth-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Подсказка исчезает при вводе или фокусе */
+.auth-field input:focus + .auth-field__clear,
+.auth-field input:not(:placeholder-shown) + .auth-field__clear {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+  pointer-events: auto;
+}
+
+.auth-field input:focus ~ span,
+.auth-field input:not(:placeholder-shown) ~ span {
+  opacity: 0;
+}
+
+/* Крестик */
+.auth-field__clear {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scale(.75);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease;
+  cursor: pointer;
+}
+
+.auth-field__clear:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.auth-field__clear:focus-visible {
+  outline: 2px solid var(--color-border);
+  outline-offset: 2px;
+}
+
+.auth-field span {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 18px;
+  color: var(--color-muted);
+  font-size: 15px;
+  pointer-events: none;
+  opacity: 1;
+  transform: translateY(-50%);
+  transition: opacity 160ms ease;
+}
+
+/* Подсказка исчезает, когда в поле есть текст */
+.auth-field:has(input:not(:placeholder-shown)) > span {
+  opacity: 0;
+}
+
+.auth-field__clear {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scale(.75);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease;
+  cursor: pointer;
+}
+
+/* Крестик появляется только при непустом поле */
+.auth-field:has(input:not(:placeholder-shown)) .auth-field__clear {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+
+.auth-field__clear:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.auth-form[hidden] {
+  display: none;
+}
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.theme-toggle {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--color-border);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .site-header__actions {
+    gap: 8px;
+  }
+
+  .theme-toggle {
+    padding-inline: 9px;
+  }
+}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>auth — PingTower</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="/static/js/auth.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-name" href="/"><strong>PingTower</strong></a>
+    <a href="/">dashboard</a>
+  </header>
+
+  <main class="auth-page">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <h1 class="auth-card__title" id="auth-title">welcome back.</h1>
+      <p class="auth-card__description">login or create account.</p>
+
+      <div class="auth-switch" role="tablist" aria-label="account">
+        <button
+          class="auth-switch__button"
+          id="login-tab"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="login-form"
+        >sign in</button>
+
+        <button
+          class="auth-switch__button"
+          id="register-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="register-form"
+          tabindex="-1"
+        >sign up</button>
+      </div>
+
+      <form class="auth-form" id="login-form" action="/login" method="post">
+        <div class="auth-fields">
+          <label class="auth-field">
+            <span>username</span>
+            <input
+              type="username"
+              name="username"
+              autocomplete="username"
+              placeholder=" "
+              required
+            >
+            <button
+                class="auth-field__clear"
+                type="button"
+                aria-label="clear username"
+                tabindex="-1"
+              >×</button>
+          </label>
+
+          <label class="auth-field">
+            <span>password</span>
+            <input
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              placeholder=" "
+              required
+            >
+            <button
+                class="auth-field__clear"
+                type="button"
+                aria-label="clear username"
+                tabindex="-1"
+              >×</button>
+          </label>
+        </div>
+
+        <button class="button" type="submit">sign in</button>
+      </form>
+
+      <form
+        class="auth-form"
+        id="register-form"
+        action="/register"
+        method="post"
+        hidden
+      >
+        <div class="auth-fields">
+          <label class="auth-field">
+            <span>username</span>
+            <input
+              type="username"
+              name="username"
+              autocomplete="username"
+              placeholder=" "
+              required
+            >
+            <button
+                class="auth-field__clear"
+                type="button"
+                aria-label="clear username"
+                tabindex="-1"
+              >×</button>
+          </label>
+
+          <label class="auth-field">
+            <span>password</span>
+            <input
+              type="password"
+              name="password"
+              autocomplete="new-password"
+              minlength="8"
+              placeholder=" "
+              required
+            >
+            <button
+                class="auth-field__clear"
+                type="button"
+                aria-label="clear username"
+                tabindex="-1"
+              >×</button>
+          </label>
+
+          <label class="auth-field">
+            <span>confirm password</span>
+            <input
+              type="password"
+              name="password_confirmation"
+              autocomplete="new-password"
+              minlength="8"
+              placeholder=" "
+              required
+            >
+            <button
+                class="auth-field__clear"
+                type="button"
+                aria-label="clear username"
+                tabindex="-1"
+              >×</button>
+          </label>
+        </div>
+
+        <button class="button" type="submit">create account</button>
+        <p class="auth-form__note">
+          by signing up, you agree to our <a href="/terms">terms of use</a>.
+        </p>
+      </form>
+
+      <p id="auth-message" class="auth-form__note" role="status" aria-live="polite"></p>
+
+
+    </section>
+
+    <button
+          class="button"
+          id="theme-toggle"
+          type="button"
+          aria-label="switch to dark theme"
+        >dark mode</button>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-content">
+      <span>copyright © 2026 PingTower</span>
+      <nav aria-label="Ссылки в подвале">
+        <a href="/about">about projects</a>
+        <a href="/contact">contacts</a>
+      </nav>
+      <span>russia</span>
+    </div>
+  </footer>
+
+  <script>
+    const tabs = [
+      document.querySelector("#login-tab"),
+      document.querySelector("#register-tab")
+    ];
+
+    const forms = [
+      document.querySelector("#login-form"),
+      document.querySelector("#register-form")
+    ];
+
+    const title = document.querySelector("#auth-title");
+    let switching = false;
+
+    async function selectTab(index) {
+      if (switching) return;
+
+      const currentIndex = forms.findIndex((form) => !form.hidden);
+      if (currentIndex === -1 || currentIndex === index) return;
+
+      switching = true;
+
+      const currentForm = forms[currentIndex];
+      const nextForm = forms[index];
+
+      try {
+        const hideAnimation = currentForm.animate(
+          [
+            { opacity: 1, transform: "translateY(0)" },
+            { opacity: 0, transform: "translateY(-6px)" }
+          ],
+          { duration: 150, easing: "ease", fill: "forwards" }
+        );
+
+        await hideAnimation.finished;
+        hideAnimation.cancel();
+
+        currentForm.hidden = true;
+
+        nextForm.hidden = false;
+        nextForm.animate(
+          [
+            { opacity: 0, transform: "translateY(6px)" },
+            { opacity: 1, transform: "translateY(0)" }
+          ],
+          { duration: 200, easing: "ease-out" }
+        );
+
+        tabs.forEach((tab, i) => {
+          const selected = i === index;
+          tab.setAttribute("aria-selected", String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        });
+
+        title.textContent = index === 0
+          ? "welcome back."
+          : "create an account.";
+      } finally {
+        switching = false;
+      }
+    }
+
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => selectTab(index));
+    });
+
+    document.querySelectorAll(".auth-field__clear").forEach((button) => {
+      button.addEventListener("click", () => {
+        const input = button.closest(".auth-field").querySelector("input");
+        input.value = "";
+        input.focus();
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    });
+  </script>
+
+</body>
+</html>

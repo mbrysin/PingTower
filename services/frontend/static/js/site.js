@@ -4,6 +4,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 30;
 const DETAILED_HISTORY_DAYS = 90;
 const DETAIL_BUCKET_MS = 5 * 60 * 1000;
+const CHART_COLORS = {
+    grid: "#d2d2d7",
+    text: "#1d1d1f",
+    accent: "#0071e3",
+};
 const siteID = document.body.dataset.siteId;
 if (!siteID) {
     throw new Error("Missing site ID on page");
@@ -243,7 +248,7 @@ function drawChart(points, fromDate, toDate) {
         message.textContent = "Chart is not visible.";
         return;
     }
-    const width = Math.max(visibleWidth, visibleWidth * (totalDays / 7));
+    const width = Math.max(visibleWidth, visibleWidth * (totalDays / 3));
     inner.style.width = `${width}px`;
     inner.style.minWidth = `${width}px`;
     canvas.style.width = `${width}px`;
@@ -254,7 +259,7 @@ function drawChart(points, fromDate, toDate) {
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, width, height);
-    const padding = { left: 16, right: 56, top: 18, bottom: 42 };
+    const padding = { left: 16, right: 80, top: 18, bottom: 42 };
     const plotLeft = padding.left;
     const plotRight = width - padding.right;
     const plotTop = padding.top;
@@ -270,10 +275,16 @@ function drawChart(points, fromDate, toDate) {
     for (const percent of [0, 25, 50, 75, 100]) {
         const y = plotBottom - (percent / 100) * plotHeight;
         context.beginPath();
+        context.strokeStyle = CHART_COLORS.grid;
+        context.lineWidth = 1;
         context.moveTo(plotLeft, y);
         context.lineTo(plotRight, y);
         context.stroke();
-        context.fillText(`${percent}%`, plotRight + 8, y);
+        context.fillStyle = CHART_COLORS.text;
+        context.font = "600 14px sans-serif";
+        context.textAlign = "left";
+        context.textBaseline = "middle";
+        context.fillText(`${percent}%`, plotRight + 12, y);
     }
     const tickEveryDays = totalDays > 180 ? 30 :
         totalDays > 90 ? 14 :
@@ -303,10 +314,7 @@ function drawChart(points, fromDate, toDate) {
             ? null
             : plotBottom - (point.availability / 100) * plotHeight,
     }));
-    const accent = getComputedStyle(document.documentElement)
-        .getPropertyValue("--color-accent")
-        .trim() || "#0071e3";
-    context.strokeStyle = accent;
+    context.strokeStyle = CHART_COLORS.accent;
     context.lineWidth = 2;
     context.beginPath();
     let segmentOpen = false;
