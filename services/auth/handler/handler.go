@@ -14,6 +14,7 @@ import (
 type authService interface {
 	Register(ctx context.Context, username, password string) (*model.User, error)
 	Authenticate(ctx context.Context, username, password string) (*model.User, error)
+	Get(ctx context.Context, id int) (*model.User, error)
 }
 
 type tokenManager interface {
@@ -21,13 +22,16 @@ type tokenManager interface {
 	Verify(raw string) (int, error)
 }
 
-type Handler struct {
-	auth   authService
-	tokens tokenManager
+type refreshService interface {
+	Create(ctx context.Context, userID int) (string, error)
+	Rotate(ctx context.Context, raw string) (userID int, newRaw string, err error)
+	Revoke(ctx context.Context, raw string) error
 }
 
-func New(auth authService, tokens tokenManager) *Handler {
-	return &Handler{auth: auth, tokens: tokens}
+type Handler struct {
+	auth    authService
+	tokens  tokenManager
+	refresh refreshService
 }
 
 type registerRequest struct {
@@ -44,6 +48,18 @@ type userResponse struct {
 	ID       int    `json:"id"`
 	Username string `json:"username"`
 	Token    string `json:"token"`
+}
+
+func New(
+	auth authService,
+	tokens tokenManager,
+	refresh refreshService,
+) *Handler {
+	return &Handler{
+		auth:    auth,
+		tokens:  tokens,
+		refresh: refresh,
+	}
 }
 
 func (h *Handler) Register(c *gin.Context) {
@@ -72,10 +88,17 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, userResponse{
-		ID:       user.ID,
-		Username: user.Username,
-		Token:    rawToken,
+	rawRefreshToken, err := h.refresh.Create(c.Request.Context(), user.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create refresh token"})
+		return
+	}
+	setRefreshCookie(c, rawRefreshToken)
+
+	c.JSON(http.StatusCreated, gin.H{
+		"id":           user.ID,
+		"username":     user.Username,
+		"access_token": rawToken,
 	})
 }
 
@@ -103,19 +126,114 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
+	rawRefreshToken, err := h.refresh.Create(c.Request.Context(), user.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create refresh token"})
+		return
+	}
+	setRefreshCookie(c, rawRefreshToken)
+
 	c.JSON(http.StatusOK, gin.H{
-		"id":       user.ID,
-		"username": user.Username,
-		"token":    rawToken,
+		"id":           user.ID,
+		"username":     user.Username,
+		"access_token": rawToken,
 	})
 }
 
 func (h *Handler) Me(c *gin.Context) {
-	userID, exists := c.Get("user_id")
+	userIDValue, exists := c.Get("user_id")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"id": userID})
+	userID, ok := userIDValue.(int)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user id"})
+		return
+	}
+
+	user, err := h.auth.Get(c.Request.Context(), userID)
+	if err != nil {
+		if errors.Is(err, repo.ErrUserNotFound) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load user"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"id":       user.ID,
+		"username": user.Username,
+	})
+}
+
+const refreshCookieName = "refresh_token"
+
+var refreshCookieSecure bool = false
+
+func setRefreshCookie(c *gin.Context, rawToken string) {
+	c.SetCookie(
+		refreshCookieName,
+		rawToken,
+		30*24*60*60,
+		"/auth",
+		"",
+		refreshCookieSecure,
+		true,
+	)
+	c.SetSameSite(http.SameSiteLaxMode)
+}
+
+func clearRefreshCookie(c *gin.Context) {
+	c.SetCookie(
+		refreshCookieName,
+		"",
+		-1,
+		"/auth",
+		"",
+		refreshCookieSecure,
+		true,
+	)
+	c.SetSameSite(http.SameSiteLaxMode)
+}
+
+func (h *Handler) Refresh(c *gin.Context) {
+	raw, err := c.Cookie(refreshCookieName)
+	if err != nil || raw == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	userID, newRaw, err := h.refresh.Rotate(c.Request.Context(), raw)
+	if err != nil {
+		clearRefreshCookie(c)
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	accessToken, err := h.tokens.Issue(userID)
+	if err != nil {
+		clearRefreshCookie(c)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create access token"})
+		return
+	}
+
+	setRefreshCookie(c, newRaw)
+	c.JSON(http.StatusOK, gin.H{"access_token": accessToken})
+}
+
+func (h *Handler) Logout(c *gin.Context) {
+	raw, err := c.Cookie(refreshCookieName)
+	if err == nil && raw != "" {
+		if err := h.refresh.Revoke(c.Request.Context(), raw); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "could not revoke refresh token"})
+			return
+		}
+	}
+
+	clearRefreshCookie(c)
+	c.Status(http.StatusNoContent)
 }

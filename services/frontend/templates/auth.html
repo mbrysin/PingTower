@@ -246,6 +246,27 @@
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
     });
+
+    interface AuthUser {
+      username: string;
+    }
+
+    async function redirectIfAuthenticated(): Promise<void> {
+      try {
+        const response = await fetch("/auth/me", {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+        });
+
+        if (response.ok) {
+          window.location.replace("/profile");
+        }
+      } catch (error) {
+        console.error("Не удалось проверить авторизацию:", error);
+      }
+    }
+
+    void redirectIfAuthenticated();
   </script>
 
 </body>

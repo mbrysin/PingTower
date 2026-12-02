@@ -58,7 +58,10 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	userRepo := repo.NewUsers(db, logger)
 	authService := service.NewAuthService(userRepo)
-	authHandler := handler.New(authService, tokens)
+	refreshRepo := repo.NewRefreshTokens(db, logger)
+	refreshService := service.NewRefreshService(refreshRepo)
+
+	authHandler := handler.New(authService, tokens, refreshService)
 
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())

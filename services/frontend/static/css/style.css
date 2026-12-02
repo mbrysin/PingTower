@@ -1066,3 +1066,53 @@ a.tile__title:hover {
     padding-inline: 9px;
   }
 }
+
+.tile--skeleton {
+  pointer-events: none;
+}
+
+.tile--skeleton span {
+  display: block;
+  border-radius: 0.35rem;
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base, #e8e8e8) 25%,
+    var(--skeleton-highlight, #f5f5f5) 50%,
+    var(--skeleton-base, #e8e8e8) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.tile__skeleton-title {
+  width: 65%;
+  height: 1.2rem;
+}
+
+.tile__skeleton-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50% !important;
+}
+
+.tile__skeleton-response {
+  width: 4rem;
+  height: 1rem;
+}
+
+.tile__skeleton-check {
+  width: 75%;
+  height: 0.8rem;
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile--skeleton span {
+    animation: none;
+  }
+}

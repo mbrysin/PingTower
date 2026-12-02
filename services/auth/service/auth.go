@@ -26,6 +26,7 @@ func validUsername(username string) bool {
 
 type UserRepository interface {
 	Create(ctx context.Context, user *model.User) (*model.User, error)
+	Get(ctx context.Context, id int) (*model.User, error)
 	GetByUsername(ctx context.Context, username string) (*model.User, error)
 }
 
@@ -85,4 +86,8 @@ func (s *AuthService) Authenticate(ctx context.Context, username string, passwor
 	}
 
 	return user, nil
+}
+
+func (s *AuthService) Get(ctx context.Context, id int) (*model.User, error) {
+	return s.users.Get(ctx, id)
 }

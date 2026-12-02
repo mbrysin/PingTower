@@ -41,6 +41,12 @@ async function loadSites(): Promise<void> {
     offset: String(offset),
   });
 
+  const shouldShowSkeletons = grid.childElementCount === 0;
+
+  if (shouldShowSkeletons) {
+    showSkeletons(PAGE_SIZE);
+  }
+
   try {
     const sitesResponse = await fetch(`/sites?${params.toString()}`, {
       headers: { Accept: "application/json" },
@@ -51,6 +57,7 @@ async function loadSites(): Promise<void> {
     }
 
     const sites: Site[] = await sitesResponse.json();
+    removeSkeletons();
 
     if (sites.length === 0 && offset === 0) {
       statusMessage.textContent = "Сайтов пока нет.";
@@ -153,6 +160,7 @@ async function loadSites(): Promise<void> {
     statusMessage.textContent = "";
     loadMoreButton.hidden = !hasMore;
   } catch (error) {
+    removeSkeletons();
     console.error("Не удалось загрузить сайты:", error);
     statusMessage.textContent = "Не удалось загрузить сайты.";
     loadMoreButton.hidden = false;
@@ -183,4 +191,33 @@ if (themeToggle) {
     document.documentElement.dataset.theme = nextTheme;
     localStorage.setItem("theme", nextTheme);
   });
+}
+
+function showSkeletons(count: number): void {
+  const fragment = document.createDocumentFragment();
+
+  for (let i = 0; i < count; i += 1) {
+    const skeleton = document.createElement("article");
+    skeleton.className = "tile tile--skeleton";
+    skeleton.setAttribute("aria-hidden", "true");
+
+    for (const className of [
+      "tile__skeleton-title",
+      "tile__skeleton-dot",
+      "tile__skeleton-response",
+      "tile__skeleton-check",
+    ]) {
+      const placeholder = document.createElement("span");
+      placeholder.className = className;
+      skeleton.appendChild(placeholder);
+    }
+
+    fragment.appendChild(skeleton);
+  }
+
+  grid.appendChild(fragment);
+}
+
+function removeSkeletons(): void {
+  grid.querySelectorAll(".tile--skeleton").forEach((tile) => tile.remove());
 }
