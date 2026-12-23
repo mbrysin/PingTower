@@ -35,7 +35,7 @@ services:
       dockerfile: services/auth/Dockerfile
     environment:
       DATABASE_URL: postgres://test:test@postgres:5432/app_db?sslmode=disable
-      JWT_SECRET: testtesttesttesttesttesttesttest
+      JWT_SECRET: ${JWT_SECRET:-testtesttesttesttesttesttesttest}
     expose:
           - "8080"
     depends_on:
@@ -97,6 +97,7 @@ services:
       dockerfile: services/sites/Dockerfile
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-test}:${POSTGRES_PASSWORD:-test}@postgres:5432/${POSTGRES_DB:-app_db}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-testtesttesttesttesttesttesttest}
     expose:
       - "8081"
     ports:

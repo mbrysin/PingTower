@@ -247,11 +247,7 @@
       });
     });
 
-    interface AuthUser {
-      username: string;
-    }
-
-    async function redirectIfAuthenticated(): Promise<void> {
+    async function redirectIfAuthenticated() {
       try {
         const response = await fetch("/auth/me", {
           headers: { Accept: "application/json" },

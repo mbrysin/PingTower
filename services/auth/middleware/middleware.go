@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -24,14 +23,16 @@ func Auth(tokens tokenVerifier) gin.HandlerFunc {
 		}
 
 		raw := strings.TrimSpace(header[len(prefix):])
-		userID, err := tokens.Verify(raw)
-		if err != nil {
+		if raw == "" {
 			unauthorized(c)
 			return
 		}
 
-		c.Request.Header.Del("X-User-ID")
-		c.Request.Header.Set("X-User-ID", strconv.Itoa(userID))
+		userID, err := tokens.Verify(raw)
+		if err != nil || userID <= 0 {
+			unauthorized(c)
+			return
+		}
 
 		c.Set("user_id", userID)
 		c.Next()

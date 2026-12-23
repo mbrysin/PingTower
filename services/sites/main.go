@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mbrysin/PingTower/services/sites/handler"
+	"github.com/mbrysin/PingTower/services/sites/middleware"
 	"github.com/mbrysin/PingTower/services/sites/repo"
 	"github.com/mbrysin/PingTower/services/sites/service"
 )
@@ -40,8 +41,17 @@ func main() {
 	siteService := service.NewSiteService(siteRepo)
 	siteHandler := handler.New(siteService)
 
+	authMiddleware, err := middleware.NewAuth(
+		requiredEnv("JWT_SECRET"),
+		"pingtower-auth",
+		"pingtower-gateway",
+	)
+	if err != nil {
+		log.Fatalf("configure JWT authentication: %v", err)
+	}
+
 	router := gin.Default()
-	siteHandler.RegisterRoutes(router)
+	siteHandler.RegisterRoutes(router, authMiddleware)
 
 	router.GET("/healthz", func(c *gin.Context) {
 		c.Status(http.StatusOK)
@@ -62,4 +72,12 @@ func main() {
 	if err := http.ListenAndServe(":8081", router); err != nil {
 		log.Fatalf("start server: %v", err)
 	}
+}
+
+func requiredEnv(name string) string {
+	value := os.Getenv(name)
+	if value == "" {
+		log.Fatalf("%s is required", name)
+	}
+	return value
 }

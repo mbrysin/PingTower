@@ -12,12 +12,12 @@ import (
 )
 
 type SitesService interface {
-	Create(ctx context.Context, name, rawURL string) (*model.Site, error)
+	Create(ctx context.Context, ownerID int, name, rawURL string) (*model.Site, error)
 	Get(ctx context.Context, id int) (*model.Site, error)
 	List(ctx context.Context, limit, offset int) ([]model.Site, error)
-	UpdateName(ctx context.Context, id int, name string) (*model.Site, error)
-	SetEnabled(ctx context.Context, id int, enabled bool) (*model.Site, error)
-	Delete(ctx context.Context, id int) error
+	UpdateName(ctx context.Context, ownerID, id int, name string) (*model.Site, error)
+	SetEnabled(ctx context.Context, ownerID, id int, enabled bool) (*model.Site, error)
+	Delete(ctx context.Context, ownerID, id int) error
 }
 
 type Handler struct {
@@ -40,7 +40,13 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	site, err := h.sites.Create(c.Request.Context(), req.Name, req.URL)
+	userID, ok := currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	site, err := h.sites.Create(c.Request.Context(), userID, req.Name, req.URL)
 	if err != nil {
 		if errors.Is(err, service.ErrSiteExists) {
 			c.JSON(http.StatusConflict, gin.H{"error": "site already exists"})
@@ -119,7 +125,13 @@ func (h *Handler) UpdateName(c *gin.Context) {
 		return
 	}
 
-	site, err := h.sites.UpdateName(c.Request.Context(), id, req.Name)
+	userID, ok := currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	site, err := h.sites.UpdateName(c.Request.Context(), userID, id, req.Name)
 	if err != nil {
 		if errors.Is(err, service.ErrSiteNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "site not found"})
@@ -147,7 +159,13 @@ func (h *Handler) SetEnabled(c *gin.Context) {
 		return
 	}
 
-	site, err := h.sites.SetEnabled(c.Request.Context(), id, *req.Enabled)
+	userID, ok := currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	site, err := h.sites.SetEnabled(c.Request.Context(), userID, id, *req.Enabled)
 	if err != nil {
 		if errors.Is(err, service.ErrSiteNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "site not found"})
@@ -167,7 +185,13 @@ func (h *Handler) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := h.sites.Delete(c.Request.Context(), id); err != nil {
+	userID, ok := currentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	if err := h.sites.Delete(c.Request.Context(), userID, id); err != nil {
 		if errors.Is(err, service.ErrSiteNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "site not found"})
 			return

@@ -1,11 +1,10 @@
 package model
 
-import (
-	"time"
-)
+import "time"
 
 type Site struct {
 	ID        int       `json:"id"`
+	OwnerID   *int      `json:"-"`
 	Name      string    `json:"name"`
 	URL       string    `json:"url"`
 	Enabled   bool      `json:"enabled"`

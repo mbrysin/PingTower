@@ -30,23 +30,22 @@ func NewSites(db *pgxpool.Pool, log *slog.Logger) *Sites {
 	}
 }
 
-func (r *Sites) CreateSite(ctx context.Context, s *model.Site) (*model.Site, error) {
-	r.log.DebugContext(ctx, "create site", "url", s.URL)
+func (r *Sites) CreateSite(ctx context.Context, ownerID int, s *model.Site) (*model.Site, error) {
+	r.log.DebugContext(ctx, "create site", "url", s.URL, "owner_id", ownerID)
 
 	const q = `
-		INSERT INTO sites (name, url)
-		VALUES ($1, $2)
+		INSERT INTO sites (owner_id, name, url)
+		VALUES ($1, $2, $3)
 		RETURNING id, name, url, enabled, created_at
 	`
 
-	err := r.db.QueryRow(ctx, q, s.Name, s.URL).Scan(
+	err := r.db.QueryRow(ctx, q, ownerID, s.Name, s.URL).Scan(
 		&s.ID,
 		&s.Name,
 		&s.URL,
 		&s.Enabled,
 		&s.CreatedAt,
 	)
-
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -140,25 +139,24 @@ func (r *Sites) SitesList(
 	return sites, nil
 }
 
-func (r *Sites) UpdateSiteName(ctx context.Context, id int, name string) (*model.Site, error) {
-	r.log.DebugContext(ctx, "update name", "id", id, "name", name)
+func (r *Sites) UpdateSiteName(ctx context.Context, ownerID, id int, name string) (*model.Site, error) {
+	r.log.DebugContext(ctx, "update name", "id", id, "owner_id", ownerID, "name", name)
 
 	const q = `
 		UPDATE sites
-		SET name = $2
-		WHERE id = $1
+		SET name = $3
+		WHERE id = $1 AND owner_id = $2
 		RETURNING id, name, url, enabled, created_at
 	`
 	var s model.Site
 
-	err := r.db.QueryRow(ctx, q, id, name).Scan(
+	err := r.db.QueryRow(ctx, q, id, ownerID, name).Scan(
 		&s.ID,
 		&s.Name,
 		&s.URL,
 		&s.Enabled,
 		&s.CreatedAt,
 	)
-
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrSiteNotFound
@@ -167,25 +165,25 @@ func (r *Sites) UpdateSiteName(ctx context.Context, id int, name string) (*model
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return nil, ErrSiteExists
 		}
-		r.log.ErrorContext(ctx, "update site failed", "name", s.Name, "err", err)
+		r.log.ErrorContext(ctx, "update site failed", "id", id, "err", err)
 		return nil, fmt.Errorf("update site: %w", err)
 	}
 
 	return &s, nil
 }
 
-func (r *Sites) SetSiteEnabled(ctx context.Context, id int, enabled bool) (*model.Site, error) {
-	r.log.DebugContext(ctx, "set site enabled", "id", id, "enabled", enabled)
+func (r *Sites) SetSiteEnabled(ctx context.Context, ownerID, id int, enabled bool) (*model.Site, error) {
+	r.log.DebugContext(ctx, "set site enabled", "id", id, "owner_id", ownerID, "enabled", enabled)
 
 	const q = `
 		UPDATE sites
-		SET enabled = $2
-		WHERE id = $1
+		SET enabled = $3
+		WHERE id = $1 AND owner_id = $2
 		RETURNING id, name, url, enabled, created_at
 	`
-
 	var s model.Site
-	err := r.db.QueryRow(ctx, q, id, enabled).Scan(
+
+	err := r.db.QueryRow(ctx, q, id, ownerID, enabled).Scan(
 		&s.ID,
 		&s.Name,
 		&s.URL,
@@ -196,28 +194,23 @@ func (r *Sites) SetSiteEnabled(ctx context.Context, id int, enabled bool) (*mode
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrSiteNotFound
 		}
-		r.log.ErrorContext(ctx, "set site enabled failed",
-			"id", id,
-			"enabled", enabled,
-			"err", err,
-		)
+		r.log.ErrorContext(ctx, "set site enabled failed", "id", id, "err", err)
 		return nil, fmt.Errorf("set site enabled: %w", err)
 	}
 
 	return &s, nil
 }
 
-func (r *Sites) DeleteSite(ctx context.Context, id int) error {
-	r.log.DebugContext(ctx, "delete site", "id", id)
+func (r *Sites) DeleteSite(ctx context.Context, ownerID, id int) error {
+	r.log.DebugContext(ctx, "delete site", "id", id, "owner_id", ownerID)
 
-	const q = `DELETE FROM sites WHERE id = $1`
+	const q = `DELETE FROM sites WHERE id = $1 AND owner_id = $2`
 
-	tag, err := r.db.Exec(ctx, q, id)
+	tag, err := r.db.Exec(ctx, q, id, ownerID)
 	if err != nil {
 		r.log.ErrorContext(ctx, "delete site failed", "id", id, "err", err)
 		return fmt.Errorf("delete site %d: %w", id, err)
 	}
-
 	if tag.RowsAffected() == 0 {
 		return ErrSiteNotFound
 	}

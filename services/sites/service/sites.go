@@ -25,12 +25,12 @@ var (
 )
 
 type SiteRepository interface {
-	CreateSite(ctx context.Context, site *model.Site) (*model.Site, error)
+	CreateSite(ctx context.Context, ownerID int, site *model.Site) (*model.Site, error)
 	GetSite(ctx context.Context, id int) (*model.Site, error)
 	SitesList(ctx context.Context, limit, offset int) ([]model.Site, error)
-	UpdateSiteName(ctx context.Context, id int, name string) (*model.Site, error)
-	SetSiteEnabled(ctx context.Context, id int, enabled bool) (*model.Site, error)
-	DeleteSite(ctx context.Context, id int) error
+	UpdateSiteName(ctx context.Context, ownerID, id int, name string) (*model.Site, error)
+	SetSiteEnabled(ctx context.Context, ownerID, id int, enabled bool) (*model.Site, error)
+	DeleteSite(ctx context.Context, ownerID, id int) error
 }
 
 type SiteService struct {
@@ -41,18 +41,22 @@ func NewSiteService(sites SiteRepository) *SiteService {
 	return &SiteService{sites: sites}
 }
 
-func (s *SiteService) Create(ctx context.Context, name string, rawURL string) (*model.Site, error) {
+func (s *SiteService) Create(ctx context.Context, ownerID int, name, rawURL string) (*model.Site, error) {
 	name = strings.TrimSpace(name)
 	rawURL = strings.TrimSpace(rawURL)
 
-	if name == "" || utf8.RuneCountInString(name) > maxSiteNameLength ||
-		!validURL(rawURL) || len(rawURL) > maxSiteURLBytes {
+	if ownerID <= 0 || name == "" ||
+		utf8.RuneCountInString(name) > maxSiteNameLength ||
+		len(rawURL) > maxSiteURLBytes ||
+		!validURL(rawURL) {
 		return nil, ErrInvalidSite
 	}
 
-	return s.sites.CreateSite(ctx, &model.Site{
-		Name: name,
-		URL:  rawURL,
+	owner := ownerID
+	return s.sites.CreateSite(ctx, ownerID, &model.Site{
+		OwnerID: &owner,
+		Name:    name,
+		URL:     rawURL,
 	})
 }
 
@@ -108,27 +112,28 @@ func (s *SiteService) List(ctx context.Context, limit, offset int) ([]model.Site
 	return s.sites.SitesList(ctx, limit, offset)
 }
 
-func (s *SiteService) UpdateName(ctx context.Context, id int, name string) (*model.Site, error) {
+func (s *SiteService) UpdateName(ctx context.Context, ownerID, id int, name string) (*model.Site, error) {
 	name = strings.TrimSpace(name)
-	if id <= 0 || name == "" || utf8.RuneCountInString(name) > maxSiteNameLength {
+	if ownerID <= 0 || id <= 0 || name == "" ||
+		utf8.RuneCountInString(name) > maxSiteNameLength {
 		return nil, ErrInvalidSite
 	}
 
-	return s.sites.UpdateSiteName(ctx, id, name)
+	return s.sites.UpdateSiteName(ctx, ownerID, id, name)
 }
 
-func (s *SiteService) SetEnabled(ctx context.Context, id int, enabled bool) (*model.Site, error) {
+func (s *SiteService) SetEnabled(ctx context.Context, ownerID int, id int, enabled bool) (*model.Site, error) {
 	if id <= 0 {
 		return nil, ErrInvalidSite
 	}
 
-	return s.sites.SetSiteEnabled(ctx, id, enabled)
+	return s.sites.SetSiteEnabled(ctx, ownerID, id, enabled)
 }
 
-func (s *SiteService) Delete(ctx context.Context, id int) error {
-	if id <= 0 {
+func (s *SiteService) Delete(ctx context.Context, ownerID, id int) error {
+	if ownerID <= 0 || id <= 0 {
 		return ErrInvalidSite
 	}
 
-	return s.sites.DeleteSite(ctx, id)
+	return s.sites.DeleteSite(ctx, ownerID, id)
 }
