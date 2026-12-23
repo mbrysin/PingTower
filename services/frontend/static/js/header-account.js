@@ -44,7 +44,7 @@ async function renderAccountControl(slot) {
 function showLoginButton(slot) {
     const link = document.createElement("a");
     link.className = "header-account__button";
-    link.href = "/login";
+    link.href = "/authorize";
     link.textContent = "+";
     link.setAttribute("aria-label", "Login or create account");
     link.title = "Login or create account";

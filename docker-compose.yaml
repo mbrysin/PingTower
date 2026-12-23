@@ -88,6 +88,7 @@ services:
       - |
         goose -dir services/sites/migrations -table sites_goose_db_version postgres "$$DATABASE_URL" up
         goose -dir services/checker/migrations -table checker_goose_db_version postgres "$$DATABASE_URL" up
+        goose -dir services/auth/migrations -table auth_goose_db_version postgres "$$DATABASE_URL" up
     restart: "no"
 
   sites:

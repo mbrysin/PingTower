@@ -51,12 +51,11 @@ async function submitAuthForm(form, endpoint) {
             }
             return;
         }
-        if (!("token" in data)) {
-            showMessage("server response did not include a token.", true);
+        if (!("access_token" in data)) {
+            showMessage("server response did not include a access token.", true);
             return;
         }
-        // Для текущего API сохраняем токен до закрытия вкладки.
-        sessionStorage.setItem("pingtower_token", data.token);
+        sessionStorage.setItem("pingtower_token", data.access_token);
         showMessage(endpoint === "/auth/register"
             ? "account created. signing you in…"
             : "signed in. redirecting…");

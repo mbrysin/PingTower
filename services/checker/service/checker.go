@@ -2,11 +2,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
-	"net/http/cookiejar"
 	"sync"
 	"time"
 
@@ -53,16 +53,11 @@ func New(
 		return nil, fmt.Errorf("workers must be at least 1")
 	}
 
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		return nil, err
-	}
-
 	return &Checker{
 		sites:    sites,
 		stats:    stats,
 		cache:    cache,
-		client:   &http.Client{Jar: jar, Timeout: 15 * time.Second},
+		client:   newSafeHTTPClient(),
 		limiter:  rate.NewLimiter(rate.Limit(2), 1),
 		log:      log.With("service", "checker"),
 		interval: interval,
@@ -153,7 +148,18 @@ func (c *Checker) checkOne(ctx context.Context, site model.Site) {
 		return
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
+
+	const maxResponseBodyBytes = 1 << 20 // 1 MiB
+
+	n, err := io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBodyBytes+1))
+	if err != nil {
+		c.saveStat(ctx, stat, err)
+		return
+	}
+	if n > maxResponseBodyBytes {
+		c.saveStat(ctx, stat, errors.New("response body exceeds 1 MiB"))
+		return
+	}
 
 	statusCode := int32(resp.StatusCode)
 	stat.StatusCode = &statusCode
