@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -61,7 +62,24 @@ func main() {
 	refreshRepo := repo.NewRefreshTokens(db, logger)
 	refreshService := service.NewRefreshService(refreshRepo)
 
-	authHandler := handler.New(authService, tokens, refreshService)
+	secureCookieValue := os.Getenv("AUTH_COOKIE_SECURE")
+	if secureCookieValue == "" {
+		secureCookieValue = "false" // локальная разработка без HTTPS
+	}
+
+	secureCookie, err := strconv.ParseBool(secureCookieValue)
+	if err != nil {
+		log.Fatalf("AUTH_COOKIE_SECURE must be true or false: %v", err)
+	}
+
+	authHandler := handler.New(
+		authService,
+		tokens,
+		refreshService,
+		handler.Config{
+			RefreshCookieSecure: secureCookie,
+		},
+	)
 
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())

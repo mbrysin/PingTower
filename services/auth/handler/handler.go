@@ -29,9 +29,10 @@ type refreshService interface {
 }
 
 type Handler struct {
-	auth    authService
-	tokens  tokenManager
-	refresh refreshService
+	auth                authService
+	tokens              tokenManager
+	refresh             refreshService
+	refreshCookieSecure bool
 }
 
 type registerRequest struct {
@@ -50,15 +51,21 @@ type userResponse struct {
 	Token    string `json:"token"`
 }
 
+type Config struct {
+	RefreshCookieSecure bool
+}
+
 func New(
 	auth authService,
 	tokens tokenManager,
 	refresh refreshService,
+	cfg Config,
 ) *Handler {
 	return &Handler{
-		auth:    auth,
-		tokens:  tokens,
-		refresh: refresh,
+		auth:                auth,
+		tokens:              tokens,
+		refresh:             refresh,
+		refreshCookieSecure: cfg.RefreshCookieSecure,
 	}
 }
 
@@ -93,7 +100,7 @@ func (h *Handler) Register(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create refresh token"})
 		return
 	}
-	setRefreshCookie(c, rawRefreshToken)
+	h.setRefreshCookie(c, rawRefreshToken)
 
 	c.JSON(http.StatusCreated, gin.H{
 		"id":           user.ID,
@@ -131,7 +138,7 @@ func (h *Handler) Login(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create refresh token"})
 		return
 	}
-	setRefreshCookie(c, rawRefreshToken)
+	h.setRefreshCookie(c, rawRefreshToken)
 
 	c.JSON(http.StatusOK, gin.H{
 		"id":           user.ID,
@@ -172,32 +179,30 @@ func (h *Handler) Me(c *gin.Context) {
 
 const refreshCookieName = "refresh_token"
 
-var refreshCookieSecure bool = false
-
-func setRefreshCookie(c *gin.Context, rawToken string) {
+func (h *Handler) setRefreshCookie(c *gin.Context, rawToken string) {
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
 		refreshCookieName,
 		rawToken,
 		30*24*60*60,
 		"/auth",
 		"",
-		refreshCookieSecure,
+		h.refreshCookieSecure,
 		true,
 	)
-	c.SetSameSite(http.SameSiteLaxMode)
 }
 
-func clearRefreshCookie(c *gin.Context) {
+func (h *Handler) clearRefreshCookie(c *gin.Context) {
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
 		refreshCookieName,
 		"",
 		-1,
 		"/auth",
 		"",
-		refreshCookieSecure,
+		h.refreshCookieSecure,
 		true,
 	)
-	c.SetSameSite(http.SameSiteLaxMode)
 }
 
 func (h *Handler) Refresh(c *gin.Context) {
@@ -209,19 +214,19 @@ func (h *Handler) Refresh(c *gin.Context) {
 
 	userID, newRaw, err := h.refresh.Rotate(c.Request.Context(), raw)
 	if err != nil {
-		clearRefreshCookie(c)
+		h.clearRefreshCookie(c)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
 	}
 
 	accessToken, err := h.tokens.Issue(userID)
 	if err != nil {
-		clearRefreshCookie(c)
+		h.clearRefreshCookie(c)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create access token"})
 		return
 	}
 
-	setRefreshCookie(c, newRaw)
+	h.setRefreshCookie(c, newRaw)
 	c.JSON(http.StatusOK, gin.H{"access_token": accessToken})
 }
 
@@ -234,6 +239,6 @@ func (h *Handler) Logout(c *gin.Context) {
 		}
 	}
 
-	clearRefreshCookie(c)
+	h.clearRefreshCookie(c)
 	c.Status(http.StatusNoContent)
 }
