@@ -19,7 +19,7 @@ track website health, report incidents, and explore uptime history.
 
 ## about
 
-pingtower is a website monitoring service. visitors can view website statuses and incident history. registered users can report incidents.
+pingtower is a website monitoring service. visitors can view website statuses and incident history.
 
 ## tech stack
 
@@ -37,11 +37,3 @@ pingtower is a website monitoring service. visitors can view website statuses an
 ![PingTower dashboard light theme](docs/screenshots/dashboard_light_theme.png)
 ![PingTower site dark theme](docs/screenshots/site_dark_theme.png)
 ![PingTower site light theme](docs/screenshots/site_light_theme.png)
-
-## components
-
-- [x] **sites** — manages monitored websites.
-- [x] **checker** — probes enabled websites and records results and daily statistics.
-- [x] **nginx** — reverse proxy and entry point for the services.
-- [x] **stats** — serves historical statistics and chart data.
-- [x] **frontend** — displays statuses, charts, and incident reports.
