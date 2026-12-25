@@ -34,7 +34,7 @@ type RedisStatsRepository interface {
 		siteID int,
 		from time.Time,
 		to time.Time,
-	) ([]model.Stat, error)
+	) (model.RedisStatsResult, error)
 }
 
 type Stats struct {
@@ -62,11 +62,27 @@ func (s *Stats) GetStatsBetween(
 		return nil, fmt.Errorf("from must be before to")
 	}
 
-	stats, err := s.redisRepo.GetBetween(ctx, siteID, from, to)
-	if err != nil {
-		return nil, fmt.Errorf("get stats from redis: %w", err)
-	}
-	if len(stats) > 0 {
+	if s.redisRepo != nil {
+		result, redisErr := s.redisRepo.GetBetween(ctx, siteID, from, to)
+		if redisErr == nil && result.Complete {
+			return result.Stats, nil
+		}
+
+		stats, pgErr := s.repo.GetStatsBetween(ctx, siteID, from, to)
+		if pgErr != nil {
+			if redisErr != nil {
+				return nil, fmt.Errorf(
+					"redis read failed (%v); postgres fallback failed: %w",
+					redisErr,
+					pgErr,
+				)
+			}
+			return nil, fmt.Errorf(
+				"redis range incomplete; postgres fallback failed: %w",
+				pgErr,
+			)
+		}
+
 		return stats, nil
 	}
 

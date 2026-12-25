@@ -40,9 +40,9 @@ func (r *RedisStats) GetBetween(
 	siteID int,
 	from time.Time,
 	to time.Time,
-) ([]model.Stat, error) {
+) (model.RedisStatsResult, error) {
 	if !from.Before(to) {
-		return nil, fmt.Errorf("from must be before to")
+		return model.RedisStatsResult{}, fmt.Errorf("from must be before to")
 	}
 
 	from = from.UTC()
@@ -78,7 +78,7 @@ func (r *RedisStats) GetBetween(
 			Max: maxScore,
 		}).Result()
 		if err != nil {
-			return nil, fmt.Errorf("get stat IDs from redis: %w", err)
+			return model.RedisStatsResult{}, fmt.Errorf("get stat IDs from redis: %w", err)
 		}
 
 		day = dayEnd
@@ -89,7 +89,7 @@ func (r *RedisStats) GetBetween(
 
 		values, err := r.client.HMGet(ctx, hashKey, ids...).Result()
 		if err != nil {
-			return nil, fmt.Errorf("get stats from redis: %w", err)
+			return model.RedisStatsResult{}, fmt.Errorf("get stats from redis: %w", err)
 		}
 
 		for _, value := range values {
@@ -100,11 +100,14 @@ func (r *RedisStats) GetBetween(
 
 			var stat model.Stat
 			if err := json.Unmarshal([]byte(data), &stat); err != nil {
-				return nil, fmt.Errorf("unmarshal stat from redis: %w", err)
+				return model.RedisStatsResult{}, fmt.Errorf("unmarshal stat from redis: %w", err)
 			}
 			result = append(result, stat)
 		}
 	}
 
-	return result, nil
+	return model.RedisStatsResult{
+		Stats:    result,
+		Complete: false,
+	}, nil
 }
