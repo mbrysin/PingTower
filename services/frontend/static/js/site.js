@@ -1,5 +1,4 @@
 "use strict";
-const API_BASE = "http://localhost:8080";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 30;
 const DETAILED_HISTORY_DAYS = 90;
@@ -195,7 +194,7 @@ async function loadDailyPoints(encodedID, fromValue, toValue) {
     return points;
 }
 async function fetchJSON(path) {
-    const response = await fetch(new URL(path, API_BASE), {
+    const response = await fetch(path, {
         headers: { Accept: "application/json" },
     });
     if (!response.ok) {
