@@ -35,6 +35,7 @@ func setupSitesTest(t *testing.T) (*Sites, func()) {
 	_, err = pool.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS sites (
 			id SERIAL PRIMARY KEY,
+		    owner_id INT NOT NULL,
 			name TEXT NOT NULL,
 			url TEXT NOT NULL UNIQUE,
 			enabled BOOL NOT NULL DEFAULT FALSE,
@@ -73,7 +74,7 @@ func TestSites_Create(t *testing.T) {
 		URL:  "https://example.com",
 	}
 
-	created, err := repo.CreateSite(ctx, site)
+	created, err := repo.CreateSite(ctx, 1, site)
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
@@ -99,12 +100,12 @@ func TestSites_Create_DuplicateURL(t *testing.T) {
 	ctx := context.Background()
 
 	first := &model.Site{Name: "First", URL: "https://example.com"}
-	if _, err := repo.CreateSite(ctx, first); err != nil {
+	if _, err := repo.CreateSite(ctx, 1, first); err != nil {
 		t.Fatalf("первый Create() error = %v", err)
 	}
 
 	second := &model.Site{Name: "Second", URL: "https://example.com"}
-	_, err := repo.CreateSite(ctx, second)
+	_, err := repo.CreateSite(ctx, 1, second)
 	if !errors.Is(err, ErrSiteExists) {
 		t.Errorf("повторный Create() error = %v, want ErrSiteExists", err)
 	}
@@ -115,7 +116,7 @@ func TestSites_Get(t *testing.T) {
 	defer cleanup()
 
 	ctx := context.Background()
-	created, err := repo.CreateSite(ctx, &model.Site{
+	created, err := repo.CreateSite(ctx, 1, &model.Site{
 		Name: "Example",
 		URL:  "https://example.com",
 	})
@@ -158,7 +159,7 @@ func TestSites_List(t *testing.T) {
 
 	ctx := context.Background()
 
-	first, err := repo.CreateSite(ctx, &model.Site{
+	first, err := repo.CreateSite(ctx, 1, &model.Site{
 		Name: "First",
 		URL:  "https://first.example",
 	})
@@ -166,7 +167,7 @@ func TestSites_List(t *testing.T) {
 		t.Fatalf("Create(first) error = %v", err)
 	}
 
-	second, err := repo.CreateSite(ctx, &model.Site{
+	second, err := repo.CreateSite(ctx, 1, &model.Site{
 		Name: "Second",
 		URL:  "https://second.example",
 	})
@@ -204,7 +205,7 @@ func TestSites_List_Pagination(t *testing.T) {
 		{Name: "Second", URL: "https://second.example"},
 		{Name: "Third", URL: "https://third.example"},
 	} {
-		if _, err := repo.CreateSite(ctx, &site); err != nil {
+		if _, err := repo.CreateSite(ctx, 1, &site); err != nil {
 			t.Fatalf("Create(%d) error = %v", i, err)
 		}
 	}
@@ -264,7 +265,7 @@ func TestSites_UpdateName(t *testing.T) {
 	defer cleanup()
 
 	ctx := context.Background()
-	created, err := repo.CreateSite(ctx, &model.Site{
+	created, err := repo.CreateSite(ctx, 1, &model.Site{
 		Name: "Old name",
 		URL:  "https://example.com",
 	})
@@ -272,7 +273,7 @@ func TestSites_UpdateName(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	updated, err := repo.UpdateSiteName(ctx, created.ID, "New name")
+	updated, err := repo.UpdateSiteName(ctx, 1, created.ID, "New name")
 	if err != nil {
 		t.Fatalf("UpdateName() error = %v", err)
 	}
@@ -292,7 +293,7 @@ func TestSites_UpdateName_NotFound(t *testing.T) {
 	repo, cleanup := setupSitesTest(t)
 	defer cleanup()
 
-	_, err := repo.UpdateSiteName(context.Background(), 999999, "New name")
+	_, err := repo.UpdateSiteName(context.Background(), 1, 999999, "New name")
 	if !errors.Is(err, ErrSiteNotFound) {
 		t.Errorf("UpdateName() error = %v, want ErrSiteNotFound", err)
 	}
@@ -303,7 +304,7 @@ func TestSites_SetEnabled(t *testing.T) {
 	defer cleanup()
 
 	ctx := context.Background()
-	created, err := repo.CreateSite(ctx, &model.Site{
+	created, err := repo.CreateSite(ctx, 1, &model.Site{
 		Name: "Example",
 		URL:  "https://example.com",
 	})
@@ -314,7 +315,7 @@ func TestSites_SetEnabled(t *testing.T) {
 		t.Fatal("новый сайт должен быть выключен")
 	}
 
-	enabled, err := repo.SetSiteEnabled(ctx, created.ID, true)
+	enabled, err := repo.SetSiteEnabled(ctx, 1, created.ID, true)
 	if err != nil {
 		t.Fatalf("SetEnabled(true) error = %v", err)
 	}
@@ -322,7 +323,7 @@ func TestSites_SetEnabled(t *testing.T) {
 		t.Error("SetEnabled(true) не включил мониторинг")
 	}
 
-	disabled, err := repo.SetSiteEnabled(ctx, created.ID, false)
+	disabled, err := repo.SetSiteEnabled(ctx, 1, created.ID, false)
 	if err != nil {
 		t.Fatalf("SetEnabled(false) error = %v", err)
 	}
@@ -335,7 +336,7 @@ func TestSites_SetEnabled_NotFound(t *testing.T) {
 	repo, cleanup := setupSitesTest(t)
 	defer cleanup()
 
-	_, err := repo.SetSiteEnabled(context.Background(), 999999, true)
+	_, err := repo.SetSiteEnabled(context.Background(), 1, 999999, true)
 	if !errors.Is(err, ErrSiteNotFound) {
 		t.Errorf("SetEnabled() error = %v, want ErrSiteNotFound", err)
 	}
@@ -346,7 +347,7 @@ func TestSites_Delete(t *testing.T) {
 	defer cleanup()
 
 	ctx := context.Background()
-	created, err := repo.CreateSite(ctx, &model.Site{
+	created, err := repo.CreateSite(ctx, 1, &model.Site{
 		Name: "Example",
 		URL:  "https://example.com",
 	})
@@ -354,7 +355,7 @@ func TestSites_Delete(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	if err := repo.DeleteSite(ctx, created.ID); err != nil {
+	if err := repo.DeleteSite(ctx, 1, created.ID); err != nil {
 		t.Fatalf("Delete() error = %v", err)
 	}
 
@@ -368,7 +369,7 @@ func TestSites_Delete_NotFound(t *testing.T) {
 	repo, cleanup := setupSitesTest(t)
 	defer cleanup()
 
-	err := repo.DeleteSite(context.Background(), 999999)
+	err := repo.DeleteSite(context.Background(), 1, 999999)
 	if !errors.Is(err, ErrSiteNotFound) {
 		t.Errorf("Delete() error = %v, want ErrSiteNotFound", err)
 	}

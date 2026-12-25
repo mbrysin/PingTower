@@ -6,15 +6,19 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
+type dbExec interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+}
+
 type DailyStats struct {
-	db  *pgxpool.Pool
+	db  dbExec
 	log *slog.Logger
 }
 
-func NewDailyStats(db *pgxpool.Pool, log *slog.Logger) *DailyStats {
+func NewDailyStats(db dbExec, log *slog.Logger) *DailyStats {
 	return &DailyStats{
 		db:  db,
 		log: log.With("repo", "daily_stats"),
